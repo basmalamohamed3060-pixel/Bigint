@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <stdexcept>
 using namespace std;
 
 class BigInt {
@@ -85,8 +86,67 @@ public:
     // Division assignment operator (x /= y)
     BigInt& operator/=(const BigInt& other) {
         // TODO: Implement this operator
-        return *this;
+        if(other.number== "0"){
+            throw runtime_error("Division by zero");
+        }
+        if(this->compareMagnitude(other)< 0){
+            this->number= "0";
+            this->isNegative= false;
+            return *this;
+        }
+        bool resultNegative= (this->isNegative != other.isNegative);
+        string divisor= other.number;
+        string current= "";
+        string quotient= "";
+
+        for(int i=0; i<(int)this->number.size(); i++){
+            if(current =="0"){
+                current= string(1, this->number[i]);
+            }else{
+                current +=this->number[i];
+            }
+
+            int count= 0;
+            while(current.size()> divisor.size() ||
+                 (current.size() == divisor.size()&& current >=divisor)){
+
+                // subtract division from current
+                string result= "";
+                int p1= (int)current.size()- 1;
+                int p2= (int)divisor.size()- 1;
+                int borrow= 0;
+
+                while(p1>= 0){
+                    int diff= (current[p1]- '0')- borrow -(p2 >= 0 ? (divisor[p2]- '0'):0);
+                    if(diff< 0){
+                        diff +=10;
+                        borrow= 1;
+                    }else{
+                        borrow= 0;
+                    }
+                    result= char('0' + diff)+ result;
+                    p1--;
+                    p2--;
+                }
+
+                // remove leading zeros from current remainder
+                int start= 0;
+                while(start< (int)result.size()- 1 && result[start]== '0'){
+                    start++;
+                }
+                current= result.substr(start);
+                count++;
+            }
+               quotient += to_string(count);
+        }
+
+            this->number =quotient;
+            this->isNegative =resultNegative;
+            this->removeLeadingZeros();
+            return *this; 
+                
     }
+    
 
     // Modulus assignment operator (x %= y)
     BigInt& operator%=(const BigInt& other) {
@@ -166,9 +226,8 @@ BigInt operator*(BigInt lhs, const BigInt& rhs) {
 
 // Binary division operator (x / y)
 BigInt operator/(BigInt lhs, const BigInt& rhs) {
-    BigInt result;
-    // TODO: Implement this operator
-    return result;
+    lhs /=rhs;
+    return lhs;
 }
 
 // Binary modulus operator (x % y)
