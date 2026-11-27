@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include <vector>
 using namespace std;
 
 class BigInt {
@@ -25,7 +26,7 @@ public:
     }
 
     // Constructor from 64-bit integer
-    BigInt(int  value) {
+    BigInt(int64_t value) {
         // TODO: Implement this constructor
     }
 
@@ -78,7 +79,49 @@ public:
 
     // Multiplication assignment operator (x *= y)
     BigInt& operator*=(const BigInt& other) {
-        // TODO: Implement this operator
+        // If either operand is zero, the result is zero
+        if (number == "0" || other.number == "0") {
+            number = "0";
+            isNegative = false;
+            return *this;
+        }
+
+        // Sign is negative only if exactly one operand is negative (XOR rule)
+        bool resultNegative = (isNegative != other.isNegative);
+
+        int len1 = number.length();
+        int len2 = other.number.length();
+
+        // Allocate result array of size (len1 + len2)
+        vector<int> result(len1 + len2, 0);
+
+        // Multiply each digit of number1 by each digit of number2 (right to left)
+        for (int i = len1 - 1; i >= 0; i--) {
+            int digit1 = number[i] - '0';
+            for (int j = len2 - 1; j >= 0; j--) {
+                int digit2 = other.number[j] - '0';
+                result[i + j + 1] += digit1 * digit2;
+            }
+        }
+
+        // Handle carry propagation across the result array
+        for (int k = len1 + len2 - 1; k > 0; k--) {
+            result[k - 1] += result[k] / 10;
+            result[k] %= 10;
+        }
+
+        // Convert result array back to string, skipping leading zeros
+        string product = "";
+        int start = 0;
+        while (start < (int)result.size() - 1 && result[start] == 0) {
+            start++;
+        }
+        for (int k = start; k < (int)result.size(); k++) {
+            product += char(result[k] + '0');
+        }
+
+        number = product;
+        isNegative = resultNegative;
         return *this;
     }
 
@@ -159,9 +202,8 @@ BigInt operator-(BigInt lhs, const BigInt& rhs) {
 
 // Binary multiplication operator (x * y)
 BigInt operator*(BigInt lhs, const BigInt& rhs) {
-    BigInt result;
-    // TODO: Implement this operator
-    return result;
+    lhs *= rhs;   // lhs is a copy (passed by value), so the original is untouched
+    return lhs;
 }
 
 // Binary division operator (x / y)
