@@ -120,9 +120,74 @@ public:
         return *this;
     }
 
+    // =========================
+    // YASSIN'S PART
+    // Addition / Subtraction
+    // =========================
+
+    // Add two digit strings (no signs), e.g. "99" + "1" = "100"
+    static string addDigits(const string& a, const string& b) {
+        string result = "";
+        int i = (int)a.size() - 1;
+        int j = (int)b.size() - 1;
+        int carry = 0;
+
+        while (i >= 0 || j >= 0 || carry > 0) {
+            int sum = carry;
+            if (i >= 0) sum += a[i--] - '0';
+            if (j >= 0) sum += b[j--] - '0';
+            result = char('0' + sum % 10) + result;
+            carry = sum / 10;
+        }
+        return result;
+    }
+
+    // Subtract two digit strings (no signs). Requires a >= b.
+    static string subtractDigits(const string& a, const string& b) {
+        string result = "";
+        int i = (int)a.size() - 1;
+        int j = (int)b.size() - 1;
+        int borrow = 0;
+
+        while (i >= 0) {
+            int diff = (a[i--] - '0') - borrow;
+            if (j >= 0) diff -= b[j--] - '0';
+            if (diff < 0) {
+                diff += 10;
+                borrow = 1;
+            } else {
+                borrow = 0;
+            }
+            result = char('0' + diff) + result;
+        }
+        return result;
+    }
+
+    // Addition assignment operator (x += y)
+    BigInt& operator+=(const BigInt& other) {
+        if (isNegative == other.isNegative) {
+            // Same sign: add magnitudes, keep the sign
+            number = addDigits(number, other.number);
+        } else {
+            // Different signs: subtract the smaller magnitude from the larger
+            int cmp = compareMagnitude(other);
+            if (cmp == 0) {
+                number = "0";
+            } else if (cmp > 0) {
+                number = subtractDigits(number, other.number);
+            } else {
+                number = subtractDigits(other.number, number);
+                isNegative = other.isNegative;
+            }
+        }
+        removeLeadingZeros();   // also makes zero positive
+        return *this;
+    }
+
     // Subtraction assignment operator (x -= y)
     BigInt& operator-=(const BigInt& other) {
-        // TODO: Implement this operator
+        // x - y is the same as x + (-y)
+        *this += -other;
         return *this;
     }
 
@@ -308,6 +373,10 @@ public:
         return is;
     }
 
+    // Friend declarations so ++ and -- (above) can use binary + and -
+    friend BigInt operator+(BigInt lhs, const BigInt& rhs);
+    friend BigInt operator-(BigInt lhs, const BigInt& rhs);
+
     // Friend declarations for comparison operators
     friend bool operator==(const BigInt& lhs, const BigInt& rhs);
     friend bool operator<(const BigInt& lhs, const BigInt& rhs);
@@ -315,16 +384,14 @@ public:
 
 // Binary addition operator (x + y)
 BigInt operator+(BigInt lhs, const BigInt& rhs) {
-    BigInt result;
-    // TODO: Implement this operator
-    return result;
+    lhs += rhs;   // lhs is a copy (passed by value), so the original is untouched
+    return lhs;
 }
 
 // Binary subtraction operator (x - y)
 BigInt operator-(BigInt lhs, const BigInt& rhs) {
-    BigInt result;
-    // TODO: Implement this operator
-    return result;
+    lhs -= rhs;
+    return lhs;
 }
 
 // Binary multiplication operator (x * y)
